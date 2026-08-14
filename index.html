@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>수업 교체 검색기</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0284c7">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="수업 교체 검색기">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#f1f5f9;color:#1e293b;padding:16px;line-height:1.5}
+.wrap{max-width:760px;margin:0 auto}
+.wrap.wide{max-width:1240px}
+.tt-row{display:block}
+.tt-col{min-width:0}
+@media(min-width:900px){
+  .tt-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+}
+.tt-col>div:empty{display:none}
+.main-row{display:block}
+.main-left,.main-right{min-width:0}
+.main-left>div:empty,.main-right>div:empty{display:none}
+@media(min-width:900px){
+  .main-row{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:start}
+  .main-right{position:sticky;top:12px}
+}
+.list-panel{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+#list-wrap-swap:not(:empty),#list-wrap-sub:not(:empty){margin-top:4px}
+@media(max-width:899px){.list-panel{margin-top:16px}}
+.result-item.selected{border-color:#33507a;background:#eef1f6}
+.result-item.selected.sub-sel{border-color:#0891b2;background:#ecfeff}
+header{text-align:center;margin-bottom:18px}
+h1{font-size:22px;font-weight:700;color:#0f172a;cursor:pointer}
+.school-badge{display:inline-block;margin-top:8px;font-size:14px;font-weight:600;color:#0284c7;background:#f0f9ff;border:1px solid #bae6fd;border-radius:999px;padding:4px 14px}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tab{flex:1;padding:12px;display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;border:1.5px solid #e2e8f0;border-radius:12px;cursor:pointer;color:#64748b;transition:.15s}
+.tab-main{font-size:19px;font-weight:800;letter-spacing:1px}
+.tab-badge{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#f1f5f9;color:#64748b}
+.tab.active{background:#33507a;color:#fff;border-color:#33507a}
+.tab.active.sub-tab{background:#0891b2;border-color:#0891b2}
+.tab.active .tab-badge{background:rgba(255,255,255,.25);color:#fff}
+.panel{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:16px}
+.panel-center{text-align:center}
+.panel-center label{text-align:center}
+.panel-center .combo{max-width:340px;margin:0 auto}
+label{display:block;font-size:12px;color:#64748b;margin-bottom:6px;font-weight:600}
+.lbl-emph{font-size:14px;color:#0284c7;font-weight:700}
+.lbl-hint{font-weight:400;color:#94a3b8}
+.combo{position:relative}
+.combo-input{width:100%;padding:12px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:15px;background:#fff;color:#1e293b;box-sizing:border-box}
+.combo-input.emph{border:2px solid #0284c7;box-shadow:0 0 0 4px rgba(2,132,199,.12);font-size:16px;font-weight:600;text-align:center;padding:13px 14px}
+.combo-input.emph::placeholder{color:#7dd3fc;font-weight:500}
+.combo-input:focus{outline:none;border-color:#33507a}
+.combo-input.emph:focus{border-color:#0284c7;box-shadow:0 0 0 4px rgba(2,132,199,.22)}
+.combo-list{position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1.5px solid #e2e8f0;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.1);max-height:280px;overflow-y:auto;z-index:20;display:none}
+.combo-list.open{display:block}
+.combo-opt{padding:10px 14px;font-size:14px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #f1f5f9}
+.combo-opt:last-child{border-bottom:none}
+.combo-opt:hover,.combo-opt.active{background:#eef1f6}
+.combo-opt .dept{color:#94a3b8;font-size:12px}
+.combo-opt.none{color:#94a3b8;cursor:default;justify-content:center}
+.hidden{display:none}
+.pick-hint{background:#fff;border:1.5px dashed #e2e8f0;border-radius:14px;padding:40px 20px;text-align:center;color:#94a3b8;font-size:14px;line-height:1.6}
+.btn.sub{background:#0891b2}
+.card{margin-top:14px}
+.target-box{background:#eef1f6;border:1px solid #b9c3d4;border-radius:10px;padding:12px;margin-bottom:12px}
+.target-box.sub{background:#ecfeff;border-color:#a5f3fc}
+.target-lbl{font-size:12px;color:#4a6289;font-weight:600;margin-bottom:2px}
+.target-box.sub .target-lbl{color:#0891b2}
+.target-val{font-size:15px;font-weight:600;color:#1e293b}
+.dept-badge{display:inline-block;margin-top:6px;padding:2px 8px;background:#0891b2;color:#fff;border-radius:6px;font-size:12px;font-weight:600}
+.results-hdr{font-size:13px;color:#475569;margin-bottom:10px;font-weight:600}
+.count-badge{display:inline-block;background:#33507a;color:#fff;border-radius:20px;padding:1px 9px;font-size:12px;margin-right:4px}
+.results-hdr.sub .count-badge{background:#0891b2}
+.result-item{border:1.5px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:10px;cursor:pointer;transition:.15s}
+.result-item:hover{border-color:#b9c3d4}
+.result-top{display:flex;align-items:center;gap:12px}
+.avatar{width:40px;height:40px;border-radius:10px;background:#33507a;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex-shrink:0}
+.avatar.sub{background:#0891b2}
+.r-name{font-size:16px;font-weight:700;color:#0f172a;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.r-swap{font-size:13px;color:#64748b;margin-top:2px}
+.r-hint{font-size:11px;color:#94a3b8;margin-top:3px}
+.ok-tag,.sub-tag{margin-left:auto;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:600;flex-shrink:0}
+.ok-tag{background:#dcfce7;color:#16a34a}
+.sub-tag{background:#cffafe;color:#0891b2}
+.warn-tag{padding:2px 8px;background:#fef3c7;color:#d97706;border-radius:6px;font-size:12px;font-weight:600}
+.day-tag{padding:2px 8px;background:#f1f5f9;color:#475569;border-radius:6px;font-size:12px;font-weight:600}
+.block-tag{padding:2px 8px;background:#fee2e2;color:#dc2626;border-radius:6px;font-size:12px;font-weight:600}
+.empty{text-align:center;padding:24px;color:#94a3b8;font-size:14px}
+.tt-container{overflow:hidden}
+.tt-panel{margin-top:0}
+table.tt{width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed}
+table.tt th,table.tt td{border:1px solid #e2e8f0;padding:2px;text-align:center;height:40px;line-height:1.2;overflow:hidden;box-sizing:border-box}
+table.tt th:first-child,table.tt td:first-child{width:26px}
+table.tt th{background:#f8fafc;font-weight:600;color:#475569}
+table.tt td.free{background:#fff}
+table.tt td.target{background:#bbf7d0;font-weight:700}
+.tt-sub{font-size:9px;color:#94a3b8;display:block}
+.my-panel{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:16px}
+.panel-bar{display:flex;align-items:center;gap:8px;min-height:44px;margin-bottom:10px}
+.my-hdr{font-size:14px;font-weight:700;color:#0f172a;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.my-hdr .who{padding:2px 10px;background:#f1f5f9;border-radius:8px;font-size:13px}
+.my-hdr .tot{font-size:12px;font-weight:500;color:#64748b}
+.back-btn{display:inline-flex;align-items:center;gap:6px;background:#33507a;color:#fff;border:none;border-radius:10px;padding:11px 16px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(51,80,122,.3)}
+.back-btn.sub{background:#0891b2;box-shadow:0 2px 6px rgba(8,145,178,.3)}
+.back-btn:hover{filter:brightness(1.05)}
+.back-btn:active{transform:translateY(1px)}
+.partner-title{font-size:13px;font-weight:700;color:#0f172a;display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.partner-title .who{padding:2px 8px;background:#f1f5f9;border-radius:8px;font-size:12px}
+.tt-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;font-size:11px;color:#64748b;flex-wrap:wrap}
+.tt-foot .legend-item{display:flex;align-items:center;gap:4px}
+.foot-stat{font-weight:600;color:#475569}
+.foot-stat.warn{color:#d97706}
+table.tt td.mytarget{background:#fde68a;font-weight:700;outline:2px solid #f59e0b;outline-offset:-2px}
+table.tt td.clickable{cursor:pointer;-webkit-tap-highlight-color:rgba(79,70,229,.2)}
+table.tt td.clickable:hover{background:#eef1f6}
+table.tt td.clickable:active{background:#dfe4ec}
+.tap-hint{color:#33507a;font-weight:600}
+.click-guide{margin-top:10px;padding:10px;background:#eef1f6;color:#33507a;border-radius:10px;text-align:center;font-size:13px;font-weight:700}
+.legend{display:flex;gap:14px;justify-content:center;margin-top:8px;font-size:11px;color:#64748b;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:4px}
+.lg-box{width:12px;height:12px;border-radius:3px;display:inline-block}
+</style>
+</head>
+<body>
+<div class="wrap wide">
+<header>
+<h1 onclick="goHome()" title="홈으로">수업 교체 검색기</h1>
+<div class="school-badge">살레시오여자고등학교 · 2026학년도 2학기</div>
+</header>
+
+<div class="tabs">
+<div class="tab active" id="t0" onclick="switchTab('swap')"><span class="tab-main">교체</span><span class="tab-badge">원반 수업</span></div>
+<div class="tab sub-tab" id="t1" onclick="switchTab('sub')"><span class="tab-main">보강</span><span class="tab-badge">이동반</span></div>
+</div>
+
+<!-- 맞교체 탭 -->
+<div id="tab-swap">
+<div class="panel panel-center">
+<label class="lbl-emph" for="input-swap">✏️ 교사 이름 입력(선택)</label>
+<div class="combo" id="combo-swap">
+  <input type="text" id="input-swap" class="combo-input emph" placeholder="교사 이름 입력" autocomplete="off">
+  <div class="combo-list" id="list-swap"></div>
+</div>
+</div>
+<div class="main-row">
+  <div class="main-left">
+    <div id="myTT-swap"></div>
+    <div id="partnerTT-swap"></div>
+  </div>
+  <div class="main-right"><div id="list-wrap-swap"></div></div>
+</div>
+</div>
+
+<!-- 결보강 탭 -->
+<div id="tab-sub" class="hidden">
+<div class="panel panel-center">
+<label class="lbl-emph" for="input-sub">✏️ 교사 이름 입력(선택)</label>
+<div class="combo" id="combo-sub">
+  <input type="text" id="input-sub" class="combo-input emph" placeholder="교사 이름 입력" autocomplete="off">
+  <div class="combo-list" id="list-sub"></div>
+</div>
+</div>
+<div class="main-row">
+  <div class="main-left">
+    <div id="myTT-sub"></div>
+    <div id="partnerTT-sub"></div>
+  </div>
+  <div class="main-right"><div id="list-wrap-sub"></div></div>
+</div>
+</div>
+
+</div>
+<script>
+const DATA = {"염해윤":{"1":{"월":{"subject":"국어1","class":"1-2"}},"2":{"월":{"subject":"국어1","class":"1-7"},"화":{"subject":"국어1","class":"1-5"},"수":{"subject":"국어1","class":"1-7"}},"3":{"화":{"subject":"국어1","class":"1-4"},"목":{"subject":"국어1","class":"1-8"},"금":{"subject":"국어1","class":"1-4"}},"4":{"월":{"subject":"국어1","class":"1-6"},"수":{"subject":"국어1","class":"1-1"},"목":{"subject":"국어1","class":"1-6"},"금":{"subject":"국어1","class":"1-3"}},"5":{"화":{"subject":"국어1","class":"1-2"}},"6":{"금":{"subject":"국어1","class":"1-1"}},"7":{"화":{"subject":"국어1","class":"1-8"},"목":{"subject":"국어1","class":"1-3"},"금":{"subject":"국어1","class":"1-5"}}},"송영건":{"1":{"화":{"subject":"국어2","class":"1-8"},"목":{"subject":"국어2","class":"1-2"}},"2":{"화":{"subject":"국어2","class":"1-6"},"목":{"subject":"국어2","class":"1-4"}},"4":{"화":{"subject":"국어2","class":"1-1"},"목":{"subject":"국어2","class":"1-3"}},"5":{"화":{"subject":"국어2","class":"1-7"}},"6":{"목":{"subject":"국어2","class":"1-5"}}},"박가희":{"1":{"수":{"subject":"국어3","class":"1-3"}},"2":{"월":{"subject":"국어3","class":"1-4"},"화":{"subject":"심국","class":"3-7"}},"3":{"화":{"subject":"심국","class":"3-6"},"수":{"subject":"심국","class":"3-6"},"목":{"subject":"심국","class":"3-7"}},"4":{"월":{"subject":"국어3","class":"1-5"},"수":{"subject":"심국","class":"3-7"},"목":{"subject":"국어3","class":"1-1"},"금":{"subject":"심국","class":"3-6"}},"5":{"월":{"subject":"국어3","class":"1-8"}},"6":{"금":{"subject":"국어3","class":"1-2"}},"7":{"화":{"subject":"국어3","class":"1-6"},"목":{"subject":"국어3","class":"1-7"}}},"윤지원":{"1":{"수":{"subject":"화법1","class":"2-1"}},"2":{"월":{"subject":"화법1","class":"2-6"},"화":{"subject":"화법1","class":"2-3"},"목":{"subject":"화법1","class":"2-4"}},"3":{"수":{"subject":"화법1","class":"2-3"},"목":{"subject":"화법1","class":"2-2"},"금":{"subject":"화법1","class":"2-7"}},"4":{"월":{"subject":"화법1","class":"2-5"},"수":{"subject":"화법1","class":"2-8"}},"5":{"월":{"subject":"화법1","class":"2-4"},"화":{"subject":"화법1","class":"2-1"},"목":{"subject":"화법1","class":"2-7"},"금":{"subject":"화법1","class":"2-6"}},"6":{"화":{"subject":"화법1","class":"2-2"},"목":{"subject":"화법1","class":"2-5"},"금":{"subject":"화법1","class":"2-8"}}},"백윤정":{"1":{"월":{"subject":"화법2","class":"2-7"},"수":{"subject":"화법2","class":"2-3"}},"2":{"월":{"subject":"화법2","class":"2-1"},"화":{"subject":"화법2","class":"2-5"},"목":{"subject":"화법2","class":"2-2"},"금":{"subject":"화법2","class":"2-1"}},"3":{"수":{"subject":"화법2","class":"2-8"},"목":{"subject":"화법2","class":"2-4"},"금":{"subject":"화법2","class":"2-8"}},"4":{"수":{"subject":"화법2","class":"2-4"}},"5":{"화":{"subject":"화법2","class":"2-3"},"금":{"subject":"화법2","class":"2-2"}},"6":{"화":{"subject":"화법2","class":"2-7"},"목":{"subject":"화법2","class":"2-6"},"금":{"subject":"화법2","class":"2-6"}},"7":{"목":{"subject":"화법2","class":"2-5"}}},"장민우":{"1":{"화":{"subject":"주탐독","class":"2-6"},"목":{"subject":"주탐독","class":"2-5"},"금":{"subject":"주탐독","class":"2-5"}},"2":{"월":{"subject":"언매","class":"3-1"},"수":{"subject":"주탐독","class":"2-6"}},"3":{"월":{"subject":"주탐독","class":"2-6"},"화":{"subject":"주탐독","class":"2-7"}},"4":{"화":{"subject":"주탐독","class":"2-5"},"목":{"subject":"주탐독","class":"2-8"},"금":{"subject":"주탐독","class":"2-8"}},"6":{"월":{"subject":"주탐독","class":"2-7"},"화":{"subject":"언매","class":"3-1"}},"7":{"화":{"subject":"주탐독","class":"2-8"},"목":{"subject":"언매","class":"3-1"},"금":{"subject":"주탐독","class":"2-7"}}},"최민학":{"1":{"월":{"subject":"화작","class":"3-3"},"목":{"subject":"화작","class":"3-4"},"금":{"subject":"화작","class":"3-4"}},"2":{"월":{"subject":"화작","class":"3-5"},"화":{"subject":"화작","class":"3-6"}},"3":{"목":{"subject":"화작","class":"3-6"},"금":{"subject":"화작","class":"3-3"}},"4":{"화":{"subject":"화작","class":"3-2"},"수":{"subject":"화작","class":"3-6"},"목":{"subject":"화작","class":"3-2"}},"5":{"월":{"subject":"화작","class":"3-2"}},"6":{"월":{"subject":"화작","class":"3-4"},"화":{"subject":"화작","class":"3-5"}},"7":{"화":{"subject":"화작","class":"3-3"},"목":{"subject":"화작","class":"3-5"}}},"김학수":{"1":{"월":{"subject":"수학1","class":"1-8"},"수":{"subject":"수학1","class":"1-7"}},"2":{"목":{"subject":"수학1","class":"1-8"},"금":{"subject":"수학1","class":"1-2"}},"3":{"화":{"subject":"수학1","class":"1-1"},"수":{"subject":"수학1","class":"1-4"},"목":{"subject":"수학1","class":"1-6"},"금":{"subject":"수학1","class":"1-5"}},"4":{"화":{"subject":"수학1","class":"1-3"},"수":{"subject":"수학1","class":"1-2"}},"5":{"월":{"subject":"수학1","class":"1-6"},"목":{"subject":"수학1","class":"1-7"},"금":{"subject":"수학1","class":"1-3"}},"7":{"화":{"subject":"수학1","class":"1-5"},"목":{"subject":"수학1","class":"1-4"},"금":{"subject":"수학1","class":"1-1"}}},"선지훈":{"1":{"월":{"subject":"수학2","class":"1-7"},"화":{"subject":"수학2","class":"1-2"},"목":{"subject":"수학2","class":"1-5"},"금":{"subject":"수학2","class":"1-8"}},"2":{"월":{"subject":"수학2","class":"1-3"},"수":{"subject":"수학2","class":"1-5"}},"3":{"수":{"subject":"수학2","class":"1-8"},"목":{"subject":"수학2","class":"1-3"}},"4":{"화":{"subject":"수학2","class":"1-4"},"금":{"subject":"수학2","class":"1-4"}},"5":{"월":{"subject":"수학2","class":"1-1"},"목":{"subject":"수학2","class":"1-2"}},"6":{"화":{"subject":"수학2","class":"1-6"}},"7":{"화":{"subject":"수학2","class":"1-7"},"목":{"subject":"수학2","class":"1-1"},"금":{"subject":"수학2","class":"1-6"}}},"김성훈":{"1":{"월":{"subject":"미적1","class":"2-2"},"수":{"subject":"미적1","class":"2-4"}},"2":{"월":{"subject":"미적1","class":"2-8"},"화":{"subject":"미적1","class":"2-1"},"금":{"subject":"미적1","class":"2-7"}},"3":{"수":{"subject":"미적1","class":"2-1"},"목":{"subject":"미적1","class":"2-5"},"금":{"subject":"미적1","class":"2-6"}},"4":{"수":{"subject":"미적1","class":"2-2"}},"5":{"월":{"subject":"미적1","class":"2-3"},"화":{"subject":"미적1","class":"2-5"},"목":{"subject":"미적1","class":"2-3"},"금":{"subject":"미적1","class":"2-4"}},"6":{"화":{"subject":"미적1","class":"2-8"},"목":{"subject":"미적1","class":"2-7"}},"7":{"목":{"subject":"미적1","class":"2-6"}}},"송채린":{"1":{"월":{"subject":"미적2","class":"2-3"},"화":{"subject":"미적","class":"3-4"},"수":{"subject":"미적","class":"3-6"}},"2":{"수":{"subject":"미적","class":"3-4"},"목":{"subject":"미적","class":"3-4"},"금":{"subject":"미적2","class":"2-2"}},"3":{"수":{"subject":"미적2","class":"2-7"}},"4":{"월":{"subject":"진로","class":"3-6"}},"5":{"월":{"subject":"미적2","class":"2-5"},"화":{"subject":"미적","class":"3-6"},"목":{"subject":"진로","class":"3-4"},"금":{"subject":"미적","class":"3-6"}},"6":{"화":{"subject":"미적2","class":"2-6"},"목":{"subject":"미적2","class":"2-4"},"금":{"subject":"미적2","class":"2-1"}},"7":{"목":{"subject":"미적2","class":"2-8"}}},"정승오":{"1":{"월":{"subject":"수탐","class":"3-8"},"수":{"subject":"미적3","class":"2-6"}},"2":{"월":{"subject":"미적3","class":"2-5"},"화":{"subject":"수통","class":"3-1"},"목":{"subject":"미적3","class":"2-7"},"금":{"subject":"미적3","class":"2-3"}},"3":{"화":{"subject":"기하","class":"2-8"},"수":{"subject":"미적3","class":"2-2"},"목":{"subject":"수통","class":"3-1"},"금":{"subject":"수탐","class":"3-8"}},"4":{"월":{"subject":"미적3","class":"2-8"},"수":{"subject":"수통","class":"3-1"}},"5":{"목":{"subject":"미적3","class":"2-4"}},"6":{"월":{"subject":"기하","class":"2-8"},"목":{"subject":"미적3","class":"2-1"}},"7":{"화":{"subject":"수탐","class":"3-8"},"금":{"subject":"기하","class":"2-8"}}},"김종익":{"1":{"화":{"subject":"확통","class":"3-2"},"수":{"subject":"확통","class":"3-4"},"목":{"subject":"확통","class":"3-6"},"금":{"subject":"확통","class":"3-6"}},"2":{"수":{"subject":"확통","class":"3-2"},"목":{"subject":"확통","class":"3-2"},"금":{"subject":"확통","class":"3-5"}},"3":{"월":{"subject":"확통","class":"3-5"},"화":{"subject":"진로","class":"3-2"}},"4":{"월":{"subject":"확통","class":"3-3"}},"5":{"화":{"subject":"확통","class":"3-4"},"목":{"subject":"확통","class":"3-5"},"금":{"subject":"확통","class":"3-4"}},"6":{"월":{"subject":"확통","class":"3-6"},"목":{"subject":"확통","class":"3-3"},"금":{"subject":"확통","class":"3-3"}}},"이창혁":{"1":{"화":{"subject":"영어1","class":"1-1"},"금":{"subject":"영어1","class":"1-7"}},"2":{"금":{"subject":"영어1","class":"1-1"}},"3":{"월":{"subject":"영어1","class":"1-6"},"화":{"subject":"영어1","class":"1-7"},"목":{"subject":"영어1","class":"1-2"}},"4":{"화":{"subject":"영어1","class":"1-5"},"수":{"subject":"영어1","class":"1-8"},"목":{"subject":"영어1","class":"1-4"},"금":{"subject":"영어1","class":"1-6"}},"5":{"월":{"subject":"영어1","class":"1-3"}},"6":{"월":{"subject":"영어1","class":"1-4"},"화":{"subject":"영어1","class":"1-2"},"목":{"subject":"영어1","class":"1-3"},"금":{"subject":"영어1","class":"1-5"}},"7":{"목":{"subject":"영어1","class":"1-8"}}},"최소은":{"1":{"화":{"subject":"영어2","class":"1-3"},"목":{"subject":"영어2","class":"1-8"}},"2":{"화":{"subject":"영어2","class":"1-8"},"목":{"subject":"영어2","class":"1-1"},"금":{"subject":"영어2","class":"1-6"}},"3":{"수":{"subject":"영어2","class":"1-3"}},"4":{"화":{"subject":"영어2","class":"1-6"},"수":{"subject":"영어2","class":"1-5"},"금":{"subject":"영어2","class":"1-7"}},"5":{"월":{"subject":"영어2","class":"1-5"},"화":{"subject":"영어2","class":"1-1"},"금":{"subject":"영어2","class":"1-2"}},"6":{"월":{"subject":"영어2","class":"1-7"},"목":{"subject":"영어2","class":"1-4"}},"7":{"목":{"subject":"영어2","class":"1-2"},"금":{"subject":"영어2","class":"1-4"}}},"박성호":{"1":{"월":{"subject":"영어1","class":"2-4"},"수":{"subject":"영어1","class":"2-8"}},"2":{"월":{"subject":"영어1","class":"2-7"},"화":{"subject":"영어1","class":"2-2"},"목":{"subject":"영어1","class":"2-5"}},"3":{"수":{"subject":"영어1","class":"2-5"},"목":{"subject":"영어1","class":"2-3"},"금":{"subject":"영어1","class":"2-1"}},"4":{"월":{"subject":"영어1","class":"2-3"},"수":{"subject":"영어1","class":"2-6"}},"5":{"월":{"subject":"영어1","class":"2-6"},"화":{"subject":"영어1","class":"2-7"},"금":{"subject":"영어1","class":"2-8"}},"6":{"목":{"subject":"영어1","class":"2-2"},"금":{"subject":"영어1","class":"2-4"}},"7":{"목":{"subject":"영어1","class":"2-1"}}},"박소연":{"1":{"월":{"subject":"영어2","class":"2-5"}},"2":{"월":{"subject":"영어2","class":"2-3"},"화":{"subject":"영어2","class":"2-8"},"목":{"subject":"영어2","class":"2-8"},"금":{"subject":"영어2","class":"2-4"}},"3":{"수":{"subject":"영어2","class":"2-6"},"목":{"subject":"영어2","class":"2-7"},"금":{"subject":"영어2","class":"2-2"}},"4":{"월":{"subject":"영어2","class":"2-6"},"수":{"subject":"영어2","class":"2-1"}},"5":{"월":{"subject":"영어2","class":"2-1"},"화":{"subject":"영어2","class":"2-2"},"목":{"subject":"영어2","class":"2-5"}},"6":{"화":{"subject":"영어2","class":"2-4"},"금":{"subject":"영어2","class":"2-7"}},"7":{"목":{"subject":"영어2","class":"2-3"}}},"조은아":{"1":{"화":{"subject":"진로","class":"1-7"},"목":{"subject":"심영","class":"2-7"},"금":{"subject":"심영","class":"2-7"}},"2":{"목":{"subject":"진로","class":"1-6"},"금":{"subject":"진로","class":"1-3"}},"3":{"화":{"subject":"교육","class":"3-7"},"수":{"subject":"진로","class":"1-5"}},"4":{"화":{"subject":"심영","class":"2-7"},"목":{"subject":"교육","class":"3-6"},"금":{"subject":"진로","class":"1-2"}},"5":{"월":{"subject":"진로","class":"1-4"},"목":{"subject":"진로","class":"1-1"}},"6":{"금":{"subject":"진로","class":"1-8"}}},"김예륜":{"1":{"월":{"subject":"심영","class":"3-4"}},"2":{"월":{"subject":"심영","class":"3-3"}},"3":{"월":{"subject":"심영","class":"3-1"},"수":{"subject":"심영","class":"3-5"}},"4":{"수":{"subject":"심영","class":"3-2"}},"5":{"월":{"subject":"영독","class":"3-7"}}},"명소연":{"2":{"화":{"subject":"심영","class":"3-2"},"금":{"subject":"심영","class":"3-1"}},"3":{"화":{"subject":"심영","class":"3-5"},"수":{"subject":"교육","class":"3-7"},"목":{"subject":"심영","class":"3-2"},"금":{"subject":"심영","class":"3-4"}},"4":{"화":{"subject":"영독","class":"3-7"},"목":{"subject":"영독","class":"3-7"},"금":{"subject":"심영","class":"3-5"}},"5":{"월":{"subject":"교육","class":"3-6"},"목":{"subject":"심영","class":"3-1"}},"6":{"화":{"subject":"심영","class":"3-3"}},"7":{"화":{"subject":"심영","class":"3-4"},"목":{"subject":"심영","class":"3-3"}}},"김지용":{"1":{"월":{"subject":"통사1","class":"1-6"},"수":{"subject":"통사1","class":"1-1"},"금":{"subject":"통사1","class":"1-2"}},"2":{"월":{"subject":"통사1","class":"1-5"},"화":{"subject":"통사1","class":"1-1"},"수":{"subject":"통사1","class":"1-4"},"목":{"subject":"통사1","class":"1-5"}},"3":{"금":{"subject":"통사1","class":"1-3"}},"4":{"월":{"subject":"통사1","class":"1-4"},"화":{"subject":"통사1","class":"1-8"},"수":{"subject":"통사1","class":"1-7"},"목":{"subject":"통사1","class":"1-8"}},"5":{"금":{"subject":"통사1","class":"1-7"}},"6":{"화":{"subject":"통사1","class":"1-3"},"목":{"subject":"통사1","class":"1-2"},"금":{"subject":"통사1","class":"1-6"}}},"송하솜":{"1":{"화":{"subject":"기지세","class":"2-3"},"수":{"subject":"여지","class":"3-7"},"목":{"subject":"기지세","class":"2-2"},"금":{"subject":"기지세","class":"2-2"}},"2":{"수":{"subject":"기지세","class":"2-3"},"목":{"subject":"여지","class":"3-5"},"금":{"subject":"여지","class":"3-6"}},"3":{"월":{"subject":"기지세","class":"2-3"},"화":{"subject":"도미탐","class":"2-1"}},"4":{"월":{"subject":"여지","class":"3-8"},"화":{"subject":"기지세","class":"2-2"},"목":{"subject":"도미탐","class":"2-2"},"금":{"subject":"도미탐","class":"2-2"}},"6":{"월":{"subject":"도미탐","class":"2-1"}},"7":{"화":{"subject":"도미탐","class":"2-2"},"금":{"subject":"도미탐","class":"2-1"}}},"김우중":{"1":{"수":{"subject":"통사2","class":"1-8"},"금":{"subject":"통사2","class":"1-3"}},"2":{"월":{"subject":"통사2","class":"1-2"},"수":{"subject":"통사2","class":"1-6"},"목":{"subject":"통사2","class":"1-7"},"금":{"subject":"통사2","class":"1-4"}},"3":{"월":{"subject":"통사2","class":"1-1"},"화":{"subject":"통사2","class":"1-3"}},"4":{"화":{"subject":"통사2","class":"1-7"},"목":{"subject":"통사2","class":"1-5"},"금":{"subject":"통사2","class":"1-1"}},"5":{"목":{"subject":"통사2","class":"1-4"},"금":{"subject":"통사2","class":"1-8"}},"6":{"화":{"subject":"통사2","class":"1-5"}},"7":{"화":{"subject":"통사2","class":"1-2"},"목":{"subject":"통사2","class":"1-6"}}},"권진숙":{"1":{"월":{"subject":"한사1","class":"1-1"},"수":{"subject":"한사1","class":"1-5"},"목":{"subject":"한사1","class":"1-4"},"금":{"subject":"한사1","class":"1-1"}},"2":{"월":{"subject":"한사1","class":"1-6"},"화":{"subject":"한사1","class":"1-7"},"목":{"subject":"한사1","class":"1-2"}},"3":{"금":{"subject":"한사1","class":"1-6"}},"4":{"화":{"subject":"심리","class":"3-1"},"수":{"subject":"한사1","class":"1-3"},"목":{"subject":"심리","class":"3-1"},"금":{"subject":"한사1","class":"1-5"}},"5":{"월":{"subject":"한사1","class":"1-7"},"화":{"subject":"한사1","class":"1-4"},"목":{"subject":"한사1","class":"1-8"}},"6":{"월":{"subject":"한사1","class":"1-2"}},"7":{"화":{"subject":"한사1","class":"1-3"},"금":{"subject":"한사1","class":"1-8"}}},"심은정":{"1":{"수":{"subject":"한사2","class":"1-6"},"금":{"subject":"한사2","class":"1-5"}},"2":{"화":{"subject":"한사2","class":"1-4"}},"3":{"월":{"subject":"한사2","class":"1-3"},"수":{"subject":"한사2","class":"1-7"},"목":{"subject":"한사2","class":"1-1"}},"4":{"월":{"subject":"현세","class":"3-7"},"화":{"subject":"한사2","class":"1-2"},"목":{"subject":"동역기","class":"2-1"},"금":{"subject":"동역기","class":"2-1"}},"6":{"화":{"subject":"한사2","class":"1-8"},"목":{"subject":"현세","class":"3-7"},"금":{"subject":"현세","class":"3-7"}},"7":{"화":{"subject":"동역기","class":"2-1"}}},"진가연":{"1":{"월":{"subject":"한지","class":"3-5"},"화":{"subject":"여지","class":"3-5"},"목":{"subject":"사문탐","class":"2-3"},"금":{"subject":"사문탐","class":"2-3"}},"2":{"수":{"subject":"여지","class":"3-5"}},"3":{"월":{"subject":"여지","class":"3-6"},"화":{"subject":"사문탐","class":"2-4"},"금":{"subject":"한지","class":"3-5"}},"4":{"화":{"subject":"사문탐","class":"2-3"}},"5":{"화":{"subject":"여지","class":"3-7"},"목":{"subject":"여지","class":"3-6"},"금":{"subject":"여지","class":"3-7"}},"6":{"월":{"subject":"사문탐","class":"2-4"},"목":{"subject":"여지","class":"3-8"},"금":{"subject":"여지","class":"3-8"}},"7":{"화":{"subject":"한지","class":"3-5"},"금":{"subject":"사문탐","class":"2-4"}}},"유명지":{"1":{"월":{"subject":"심리","class":"3-2"},"화":{"subject":"윤사","class":"2-2"},"목":{"subject":"윤사","class":"2-1"},"금":{"subject":"윤사","class":"2-1"}},"2":{"수":{"subject":"윤사","class":"2-2"}},"3":{"월":{"subject":"윤사","class":"2-2"},"화":{"subject":"윤사","class":"2-3"},"목":{"subject":"심리","class":"3-4"},"금":{"subject":"심리","class":"3-2"}},"4":{"화":{"subject":"윤사","class":"2-1"},"수":{"subject":"심리","class":"3-4"},"목":{"subject":"윤사","class":"2-4"},"금":{"subject":"윤사","class":"2-4"}},"6":{"월":{"subject":"윤사","class":"2-3"}},"7":{"화":{"subject":"윤사","class":"2-4"},"금":{"subject":"윤사","class":"2-3"}}},"안세환":{"1":{"월":{"subject":"생윤","class":"3-6"},"화":{"subject":"생윤","class":"3-8"},"목":{"subject":"생윤","class":"3-5"},"금":{"subject":"생윤","class":"3-5"}},"2":{"월":{"subject":"생윤","class":"3-7"},"수":{"subject":"생윤","class":"3-8"},"목":{"subject":"생윤","class":"3-8"}},"3":{"금":{"subject":"생윤","class":"3-6"}},"4":{"화":{"subject":"생윤","class":"3-4"},"목":{"subject":"생윤","class":"3-4"}},"5":{"월":{"subject":"생윤","class":"3-4"}},"6":{"월":{"subject":"생윤","class":"3-5"},"화":{"subject":"생윤","class":"3-7"}},"7":{"화":{"subject":"생윤","class":"3-6"},"목":{"subject":"생윤","class":"3-7"}}},"주민하":{"1":{"화":{"subject":"사문","class":"3-3"},"수":{"subject":"사탐","class":"3-1"},"목":{"subject":"사문","class":"3-2"},"금":{"subject":"사문","class":"3-2"}},"2":{"수":{"subject":"사문","class":"3-3"},"목":{"subject":"사문","class":"3-3"},"금":{"subject":"사탐","class":"3-2"}},"3":{"월":{"subject":"사탐","class":"3-2"},"화":{"subject":"사탐","class":"3-3"},"수":{"subject":"사탐","class":"3-3"}},"4":{"월":{"subject":"사탐","class":"3-4"},"금":{"subject":"사탐","class":"3-3"}},"5":{"화":{"subject":"사탐","class":"3-1"},"목":{"subject":"사탐","class":"3-2"},"금":{"subject":"사탐","class":"3-1"}},"6":{"월":{"subject":"사문","class":"3-2"},"목":{"subject":"사탐","class":"3-4"},"금":{"subject":"사탐","class":"3-4"}}},"최다희":{"1":{"월":{"subject":"물리","class":"1-3"},"목":{"subject":"역학에","class":"2-8"},"금":{"subject":"역학에","class":"2-8"}},"2":{"화":{"subject":"물리","class":"3-8"},"수":{"subject":"물리","class":"1-8"},"금":{"subject":"물리","class":"1-5"}},"3":{"월":{"subject":"물리","class":"1-4"},"목":{"subject":"물리","class":"3-8"}},"4":{"화":{"subject":"역학에","class":"2-8"},"수":{"subject":"물리","class":"3-8"},"목":{"subject":"물리","class":"1-7"}},"5":{"월":{"subject":"물리","class":"1-2"},"화":{"subject":"물리","class":"1-6"},"금":{"subject":"물리","class":"1-1"}}},"설필환":{"1":{"수":{"subject":"화학","class":"1-4"},"목":{"subject":"화반세","class":"2-6"},"금":{"subject":"화반세","class":"2-6"}},"2":{"월":{"subject":"화학","class":"1-8"},"수":{"subject":"화학","class":"1-2"}},"3":{"금":{"subject":"화학","class":"1-7"}},"4":{"월":{"subject":"화학","class":"1-3"},"화":{"subject":"화반세","class":"2-6"},"목":{"subject":"화반세","class":"2-7"},"금":{"subject":"화반세","class":"2-7"}},"6":{"월":{"subject":"화학","class":"1-5"},"화":{"subject":"화학","class":"1-1"},"목":{"subject":"화학","class":"1-6"}},"7":{"화":{"subject":"화반세","class":"2-7"}}},"허은진":{"1":{"목":{"subject":"생명","class":"1-1"}},"2":{"월":{"subject":"실험","class":"1-1"},"화":{"subject":"실험","class":"1-2"},"수":{"subject":"실험","class":"1-3"},"목":{"subject":"생명","class":"1-3"}},"3":{"화":{"subject":"실험","class":"1-8"},"수":{"subject":"생명","class":"1-6"},"금":{"subject":"생명","class":"1-2"}},"4":{"월":{"subject":"생명","class":"1-7"},"금":{"subject":"생명","class":"1-8"}},"5":{"화":{"subject":"생명","class":"1-5"}},"6":{"월":{"subject":"실험","class":"1-6"},"화":{"subject":"생명","class":"1-4"},"금":{"subject":"실험","class":"1-4"}},"7":{"목":{"subject":"실험","class":"1-5"},"금":{"subject":"실험","class":"1-7"}}},"박성주":{"1":{"화":{"subject":"지구","class":"1-4"},"수":{"subject":"지구","class":"3-3"},"목":{"subject":"지구","class":"1-6"}},"2":{"월":{"subject":"지구","class":"3-4"},"금":{"subject":"지구","class":"1-8"}},"3":{"월":{"subject":"지구","class":"1-2"},"화":{"subject":"지구","class":"1-5"},"수":{"subject":"지구","class":"1-1"}},"5":{"화":{"subject":"지구","class":"3-3"},"목":{"subject":"지구","class":"1-3"},"금":{"subject":"지구","class":"3-3"}},"6":{"화":{"subject":"지구","class":"3-4"},"금":{"subject":"지구","class":"1-7"}},"7":{"목":{"subject":"지구","class":"3-4"}}},"송진화":{"1":{"화":{"subject":"세포물","class":"2-4"},"목":{"subject":"생명","class":"3-3"},"금":{"subject":"생명","class":"3-3"}},"2":{"월":{"subject":"생명","class":"3-2"},"수":{"subject":"세포물","class":"2-4"}},"3":{"월":{"subject":"세포물","class":"2-4"}},"4":{"월":{"subject":"생명","class":"3-1"},"목":{"subject":"세포물","class":"2-5"},"금":{"subject":"세포물","class":"2-5"}},"6":{"월":{"subject":"생명","class":"3-3"},"화":{"subject":"생명","class":"3-2"},"목":{"subject":"생명","class":"3-1"},"금":{"subject":"생명","class":"3-1"}},"7":{"화":{"subject":"세포물","class":"2-5"},"목":{"subject":"생명","class":"3-2"}}},"한결":{"1":{"월":{"subject":"생과","class":"3-7"}},"2":{"월":{"subject":"생과","class":"3-6"},"화":{"subject":"생과","class":"3-5"},"금":{"subject":"화학","class":"3-8"}},"3":{"월":{"subject":"화학","class":"3-8"},"화":{"subject":"생과","class":"3-4"},"수":{"subject":"생과","class":"3-4"},"목":{"subject":"생과","class":"3-5"},"금":{"subject":"생과","class":"3-7"}},"4":{"화":{"subject":"생과","class":"3-8"},"수":{"subject":"생과","class":"3-5"},"목":{"subject":"생과","class":"3-8"},"금":{"subject":"생과","class":"3-4"}},"5":{"월":{"subject":"생과","class":"3-8"},"목":{"subject":"화학","class":"3-8"}},"6":{"화":{"subject":"생과","class":"3-6"}},"7":{"화":{"subject":"생과","class":"3-7"},"목":{"subject":"생과","class":"3-6"}}},"박지한":{"1":{"월":{"subject":"체육","class":"1-4"},"화":{"subject":"체육","class":"1-6"},"목":{"subject":"체육","class":"1-7"}},"2":{"수":{"subject":"체육","class":"1-1"}},"3":{"월":{"subject":"체육","class":"1-7"},"화":{"subject":"체육","class":"1-2"},"목":{"subject":"체육","class":"1-5"},"금":{"subject":"체육","class":"1-1"}},"4":{"월":{"subject":"체육","class":"1-8"},"수":{"subject":"체육","class":"1-6"},"목":{"subject":"체육","class":"1-2"}},"5":{"금":{"subject":"체육","class":"1-5"}},"6":{"월":{"subject":"체육","class":"1-3"},"화":{"subject":"단체","class":"3-8"},"목":{"subject":"체육","class":"1-8"}},"7":{"화":{"subject":"체육","class":"1-4"},"금":{"subject":"체육","class":"1-3"}}},"임대진":{"1":{"화":{"subject":"운동","class":"3-1"},"수":{"subject":"운동","class":"3-5"},"금":{"subject":"단체","class":"3-7"}},"2":{"월":{"subject":"단체","class":"3-8"},"화":{"subject":"운동","class":"3-3"},"목":{"subject":"운동","class":"3-1"},"금":{"subject":"운동","class":"3-4"}},"3":{"월":{"subject":"운동","class":"3-4"},"수":{"subject":"운동","class":"3-2"},"목":{"subject":"운동","class":"3-3"}},"4":{"금":{"subject":"운동","class":"3-2"}},"5":{"화":{"subject":"운동","class":"3-5"}},"6":{"월":{"subject":"단체","class":"3-7"},"목":{"subject":"운동","class":"3-6"},"금":{"subject":"운동","class":"3-6"}},"7":{"목":{"subject":"단체","class":"3-8"}}},"고정한":{"1":{"월":{"subject":"스생","class":"2-1"},"수":{"subject":"스생","class":"2-7"},"목":{"subject":"단체","class":"3-7"}},"2":{"월":{"subject":"스생","class":"2-2"},"화":{"subject":"스생","class":"2-6"},"목":{"subject":"스생","class":"2-3"},"금":{"subject":"스생","class":"2-6"}},"3":{"금":{"subject":"스생","class":"2-5"}},"4":{"월":{"subject":"스생","class":"2-4"},"수":{"subject":"스생","class":"2-5"}},"5":{"월":{"subject":"스생","class":"2-8"},"화":{"subject":"스생","class":"2-4"},"목":{"subject":"스생","class":"2-8"},"금":{"subject":"스생","class":"2-1"}},"6":{"화":{"subject":"스생","class":"2-3"},"금":{"subject":"스생","class":"2-2"}},"7":{"목":{"subject":"스생","class":"2-7"}}},"고동현":{"1":{"목":{"subject":"음감","class":"3-1"},"금":{"subject":"음감","class":"3-1"}},"2":{"화":{"subject":"인성","class":"3-4"},"금":{"subject":"인성","class":"3-3"}},"4":{"화":{"subject":"인성","class":"3-6"},"금":{"subject":"인성","class":"3-7"}},"5":{"월":{"subject":"인성","class":"3-1"},"금":{"subject":"진로","class":"3-5"}},"6":{"월":{"subject":"음감","class":"3-1"},"금":{"subject":"인성","class":"3-5"}},"7":{"화":{"subject":"인성","class":"3-2"}}},"이도은":{"1":{"월":{"subject":"음악","class":"2-6"},"수":{"subject":"음악","class":"2-2"}},"2":{"화":{"subject":"음악","class":"2-7"},"목":{"subject":"음악","class":"2-6"},"금":{"subject":"음악","class":"2-5"}},"3":{"목":{"subject":"음악","class":"2-8"},"금":{"subject":"음악","class":"2-4"}},"4":{"월":{"subject":"음악","class":"2-1"},"수":{"subject":"음악","class":"2-3"}},"5":{"월":{"subject":"음악","class":"2-2"},"화":{"subject":"음악","class":"2-8"},"목":{"subject":"음악","class":"2-1"},"금":{"subject":"음악","class":"2-7"}},"6":{"화":{"subject":"음악","class":"2-5"},"금":{"subject":"음악","class":"2-3"}},"7":{"목":{"subject":"음악","class":"2-4"}}},"김세영":{"2":{"수":{"subject":"진로","class":"3-1"}},"3":{"월":{"subject":"심리","class":"3-3"}},"4":{"월":{"subject":"심리","class":"3-5"},"수":{"subject":"진로","class":"3-3"}},"5":{"목":{"subject":"심리","class":"3-3"}},"6":{"목":{"subject":"심리","class":"3-5"}}},"이로사":{"1":{"월":{"subject":"미술","class":"1-5"},"화":{"subject":"드로","class":"3-7"},"수":{"subject":"미술","class":"1-2"},"금":{"subject":"미술","class":"1-4"}},"2":{"수":{"subject":"드로","class":"3-7"},"목":{"subject":"드로","class":"3-7"}},"3":{"월":{"subject":"미술","class":"1-8"},"화":{"subject":"미술","class":"1-6"},"목":{"subject":"미술","class":"1-7"},"금":{"subject":"미술","class":"1-8"}},"4":{"월":{"subject":"미술","class":"1-2"},"수":{"subject":"미술","class":"1-4"}},"5":{"화":{"subject":"미술","class":"1-3"},"목":{"subject":"미술","class":"1-5"},"금":{"subject":"미술","class":"1-6"}},"6":{"월":{"subject":"미술","class":"1-1"},"화":{"subject":"미술","class":"1-7"},"목":{"subject":"미술","class":"1-1"},"금":{"subject":"미술","class":"1-3"}}},"김소희":{"1":{"화":{"subject":"인공기","class":"2-7"}},"2":{"수":{"subject":"인공기","class":"2-7"}},"3":{"월":{"subject":"인공기","class":"2-7"},"화":{"subject":"프로","class":"3-1"},"수":{"subject":"프로","class":"3-1"}},"4":{"금":{"subject":"프로","class":"3-1"}}},"신보라":{"1":{"화":{"subject":"생환","class":"1-5"},"목":{"subject":"생환","class":"1-3"},"금":{"subject":"생환","class":"1-6"}},"2":{"화":{"subject":"생환","class":"1-3"},"금":{"subject":"생환","class":"1-7"}},"3":{"월":{"subject":"생환","class":"1-5"},"수":{"subject":"생환","class":"1-2"},"목":{"subject":"생환","class":"1-4"}},"4":{"월":{"subject":"생환","class":"1-1"}},"5":{"화":{"subject":"생환","class":"1-8"},"목":{"subject":"생환","class":"1-6"},"금":{"subject":"생환","class":"1-4"}},"6":{"월":{"subject":"생환","class":"1-8"},"목":{"subject":"생환","class":"1-7"}},"7":{"화":{"subject":"생환","class":"1-1"},"금":{"subject":"생환","class":"1-2"}}},"고유미":{"1":{"월":{"subject":"시민","class":"2-8"},"수":{"subject":"시민","class":"2-5"}},"2":{"월":{"subject":"시민","class":"2-4"},"화":{"subject":"시민","class":"2-4"},"목":{"subject":"시민","class":"2-1"},"금":{"subject":"시민","class":"2-8"}},"3":{"목":{"subject":"시민","class":"2-6"},"금":{"subject":"시민","class":"2-3"}},"4":{"월":{"subject":"시민","class":"2-2"},"수":{"subject":"시민","class":"2-7"}},"5":{"월":{"subject":"시민","class":"2-7"},"화":{"subject":"시민","class":"2-6"},"목":{"subject":"시민","class":"2-2"},"금":{"subject":"시민","class":"2-5"}},"6":{"화":{"subject":"시민","class":"2-1"},"목":{"subject":"시민","class":"2-3"}}},"변숙진":{"1":{"월":{"subject":"일본","class":"3-1"},"화":{"subject":"일본회","class":"2-5"},"수":{"subject":"일본","class":"3-2"}},"2":{"수":{"subject":"일본회","class":"2-5"}},"3":{"월":{"subject":"일본회","class":"2-5"},"화":{"subject":"일본회","class":"2-6"},"금":{"subject":"일본","class":"3-1"}},"4":{"화":{"subject":"일본","class":"3-3"},"목":{"subject":"일본","class":"3-3"}},"5":{"월":{"subject":"일본","class":"3-3"},"화":{"subject":"일본","class":"3-2"},"금":{"subject":"일본","class":"3-2"}},"6":{"월":{"subject":"일본회","class":"2-6"}},"7":{"화":{"subject":"일본","class":"3-1"},"금":{"subject":"일본회","class":"2-6"}}},"김현주":{"3":{"수":{"subject":"진로","class":"2-4"},"목":{"subject":"진로","class":"2-1"}},"4":{"월":{"subject":"진로","class":"2-7"}},"5":{"목":{"subject":"진로","class":"2-6"},"금":{"subject":"진로","class":"2-3"}},"6":{"목":{"subject":"진로","class":"2-8"},"금":{"subject":"진로","class":"2-5"}},"7":{"목":{"subject":"진로","class":"2-2"}}}};
+
+// 교과별 교사 (제외: 송영건, 김예륜, 김세영, 여선희, 김수현)
+const DEPT = {
+  "국어과":  ["염해윤","백윤정","윤지원","박가희","장민우","최민학"],
+  "수학과":  ["김종익","김학수","선지훈","정승오","김성훈","송채린"],
+  "영어과":  ["이창혁","조은아","최소은","박성호","박소연","명소연"],
+  "사회과":  ["김우중","김지용","심은정","권진숙","송하솜","주민하","유명지","진가연","안세환"],
+  "과학과":  ["최다희","설필환","송진화","박성주","한결","허은진"],
+  "체육/예술과": ["이도은","고동현","이로사","임대진","고정한","박지한"],
+  "생활/교양과": ["신보라","고유미","변숙진","김소희","김현주"]
+};
+const TEACHER_DEPT = {};
+Object.entries(DEPT).forEach(([dept,teachers])=>teachers.forEach(t=>TEACHER_DEPT[t]=dept));
+
+// 요일 제한 (해당 요일에만 근무)
+const DAY_LIMIT = { "송영건":["화","목"] };
+
+const DAYS=['월','화','수','목','금'];
+const PERIODS=['1','2','3','4','5','6','7'];
+
+// ── 교사 검색형 선택기(콤보박스) ──
+const ALL_TEACHERS=Object.keys(DATA).sort((a,b)=>a.localeCompare(b,'ko'));
+const selected={swap:'',sub:''};
+
+function comboEls(mode){
+  return {
+    input:document.getElementById(mode==='swap'?'input-swap':'input-sub'),
+    list:document.getElementById(mode==='swap'?'list-swap':'list-sub'),
+    box:document.getElementById(mode==='swap'?'combo-swap':'combo-sub')
+  };
+}
+function renderComboList(mode,filter){
+  const {list}=comboEls(mode);
+  const q=(filter||'').trim();
+  const items=ALL_TEACHERS.filter(t=>!q||t.includes(q)||(TEACHER_DEPT[t]||'').includes(q));
+  if(items.length===0){list.innerHTML=`<div class="combo-opt none">일치하는 교사가 없습니다</div>`;return;}
+  list.innerHTML=items.map(t=>`<div class="combo-opt" onclick="pickTeacher('${mode}','${t}')"><span>${t}</span><span class="dept">${TEACHER_DEPT[t]||'교과 미배정'}</span></div>`).join('');
+}
+function openCombo(mode){const {list}=comboEls(mode);renderComboList(mode,comboEls(mode).input.value);list.classList.add('open');}
+function closeCombo(mode){comboEls(mode).list.classList.remove('open');}
+function setTeacherState(mode,teacher){
+  selected[mode]=teacher;
+  pickedSlot[mode]=null;
+  comboEls(mode).input.value=teacher;
+  closeCombo(mode);
+  document.getElementById(mode==='swap'?'partnerTT-swap':'partnerTT-sub').innerHTML='';
+  document.getElementById(mode==='swap'?'list-wrap-swap':'list-wrap-sub').innerHTML=`<div class="pick-hint"><b>${mode==='sub'?'보강 가능 교사 목록':'교체 가능 교사 목록'}</b><br>왼쪽 시간표에서 ${mode==='sub'?'결강할':'교체할'} 수업 칸을 누르면<br>여기에 표시됩니다.</div>`;
+  updateMyTT(mode);
+}
+function pickTeacher(mode,teacher){
+  setTeacherState(mode,teacher);
+  // 다른 탭에도 같은 교사 이름을 동기화
+  const other=mode==='swap'?'sub':'swap';
+  if(selected[other]!==teacher){setTeacherState(other,teacher);}
+}
+
+['swap','sub'].forEach(mode=>{
+  const {input,box}=comboEls(mode);
+  input.addEventListener('focus',()=>openCombo(mode));
+  input.addEventListener('input',()=>{selected[mode]='';renderComboList(mode,input.value);comboEls(mode).list.classList.add('open');});
+  document.addEventListener('click',e=>{if(!box.contains(e.target))closeCombo(mode);});
+});
+
+function switchTab(tab){
+  document.getElementById('tab-swap').classList.toggle('hidden', tab!=='swap');
+  document.getElementById('tab-sub').classList.toggle('hidden', tab!=='sub');
+  document.getElementById('t0').classList.toggle('active', tab==='swap');
+  document.getElementById('t1').classList.toggle('active', tab==='sub');
+}
+
+function goHome(){
+  ['swap','sub'].forEach(mode=>{
+    selected[mode]='';
+    pickedSlot[mode]=null;
+    comboEls(mode).input.value='';
+    closeCombo(mode);
+    initEmpty(mode);
+  });
+  switchTab('swap');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function countDay(teacher,day){
+  let n=0;PERIODS.forEach(p=>{if(DATA[teacher][p]&&DATA[teacher][p][day])n++;});return n;
+}
+function countTotal(teacher){
+  let n=0;PERIODS.forEach(p=>DAYS.forEach(d=>{if(DATA[teacher][p]&&DATA[teacher][p][d])n++;}));return n;
+}
+function postSwapDayCount(teacher,swapDay,swapPeriod,targetDay,targetPeriod){
+  let n=countDay(teacher,targetDay)+1;
+  if(swapDay===targetDay)n-=1;
+  return n;
+}
+function availableDay(teacher,day){
+  return !DAY_LIMIT[teacher] || DAY_LIMIT[teacher].includes(day);
+}
+// 특정 요일의 점유 교시 집합(Set)에서 연속 3교시 이상 블록의 개수
+function countLongBlocks(periodSet){
+  let blocks=0,run=0;
+  for(let p=1;p<=7;p++){
+    if(periodSet.has(p)){run++;} else {if(run>=3)blocks++;run=0;}
+  }
+  if(run>=3)blocks++;
+  return blocks;
+}
+// 맞교체 후 상대 교사의 targetDay 점유 교시 집합
+function swapDayPeriodSet(teacher,swapDay,swapPeriod,targetDay,targetPeriod){
+  const s=new Set();
+  PERIODS.forEach(p=>{if(DATA[teacher][p]&&DATA[teacher][p][targetDay])s.add(+p);});
+  if(swapDay===targetDay)s.delete(+swapPeriod); // 내주는 시간 제거
+  s.add(+targetPeriod); // 받는 시간 추가
+  return s;
+}
+// 결보강 후 보강 교사의 day 점유 교시 집합
+function subDayPeriodSet(teacher,day,period){
+  const s=new Set();
+  PERIODS.forEach(p=>{if(DATA[teacher][p]&&DATA[teacher][p][day])s.add(+p);});
+  s.add(+period);
+  return s;
+}
+
+// ── 내(선택 교사) 시간표 렌더 ──
+function renderMyTT(teacher,day,period,mode){
+  const sch=DATA[teacher];
+  let h=`<div class="my-panel">
+    <div class="panel-bar"><div class="my-hdr">${mode==='sub'?'📋':'🗓️'} ${teacher} 선생님 시간표
+      <span class="who">${TEACHER_DEPT[teacher]||'교과 미배정'}</span>
+      <span class="tot">주간 ${countTotal(teacher)}시간</span>
+    </div></div>
+    <table class="tt"><thead><tr><th></th>`;
+  DAYS.forEach(d=>h+=`<th>${d}</th>`);
+  h+=`</tr></thead><tbody>`;
+  PERIODS.forEach(p=>{
+    h+=`<tr><th>${p}</th>`;
+    DAYS.forEach(d=>{
+      const slot=sch[p]&&sch[p][d];
+      const isTarget=(day&&period&&d===day&&p===period);
+      const isFree=!slot;
+      let cls=isTarget?'mytarget':(isFree?'free':'');
+      let txt=slot?`${slot.subject}<span class="tt-sub">${slot.class}</span>`:'';
+      const tap=slot?` clickable" onclick="pickSlot('${mode}','${d}','${p}')`:'"';
+      h+=`<td class="${cls}${tap}">${txt}</td>`;
+    });
+    h+=`</tr>`;
+  });
+  h+=`</tbody></table>`;
+  if(day&&period){
+    const slot=sch[period]&&sch[period][day];
+    h+=`<div class="legend"><span><i class="lg-box" style="background:#fde68a;outline:1px solid #f59e0b"></i>${mode==='sub'?'결강 대상':'교체 대상'} 시간 ${slot?`(${slot.subject} ${slot.class})`:''}</span><span class="tap-hint">👆 다른 ${mode==='sub'?'결강':'교체'}할 수업 칸을 눌러 다시 검색</span></div>`;
+  } else {
+    h+=`<div class="click-guide">👆 ${mode==='sub'?'결강할':'교체할'} 수업 칸을 클릭하세요</div>`;
+  }
+  h+=`</div>`;
+  return h;
+}
+const pickedSlot={swap:null,sub:null};
+function updateMyTT(mode){
+  const t=selected[mode];
+  const ps=pickedSlot[mode];
+  const day=ps?ps.day:'', period=ps?ps.period:'';
+  if(mode==='swap'){
+    document.getElementById('myTT-swap').innerHTML=t?renderMyTT(t,day,period,'swap'):'';
+  }else{
+    document.getElementById('myTT-sub').innerHTML=t?renderMyTT(t,day,period,'sub'):'';
+  }
+}
+
+// 시간표 칸 터치/클릭 → 그 시간으로 검색
+function pickSlot(mode,day,period){
+  const isMobile=!(window.matchMedia&&window.matchMedia('(min-width:900px)').matches);
+  pickedSlot[mode]={day,period};
+  updateMyTT(mode);
+  if(mode==='swap'){
+    searchSwap();
+    if(isMobile)document.getElementById('list-wrap-swap').scrollIntoView({behavior:'smooth',block:'start'});
+  }else{
+    searchSub();
+    if(isMobile)document.getElementById('list-wrap-sub').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+}
+
+// ── 맞교체 시간표 렌더 ──
+function renderTT(teacher,swapDay,swapPeriod,targetDay,targetPeriod){
+  const sch=DATA[teacher];
+  const dcNew=postSwapDayCount(teacher,swapDay,swapPeriod,targetDay,targetPeriod);
+  const warn=dcNew>=4;
+  let h=`<div class="tt-panel">
+    <table class="tt"><thead><tr><th></th>`;
+  DAYS.forEach(d=>h+=`<th>${d}</th>`);
+  h+=`</tr></thead><tbody>`;
+  PERIODS.forEach(p=>{
+    h+=`<tr><th>${p}</th>`;
+    DAYS.forEach(d=>{
+      const slot=sch[p]&&sch[p][d];
+      const isFree=!slot;
+      const isTarget=(d===swapDay&&p===swapPeriod);
+      let cls=isTarget?'target':(isFree?'free':'');
+      let txt=slot?`${slot.subject}<span class="tt-sub">${slot.class}</span>`:'';
+      if(isTarget)txt=`${slot.subject}<span class="tt-sub">${slot.class}</span>`;
+      h+=`<td class="${cls}">${txt}</td>`;
+    });
+    h+=`</tr>`;
+  });
+  h+=`</tbody></table>
+    <div class="tt-foot">
+      <span class="legend-item"><i class="lg-box" style="background:#bbf7d0"></i>맞교체 대상 수업</span>
+      <span class="foot-stat ${warn?'warn':''}">교체 후 ${targetDay}요일 ${dcNew}교시${warn?' ⚠':''} · 주간 ${countTotal(teacher)}교시</span>
+    </div></div>`;
+  return h;
+}
+function toggleTT(teacher,swapDay,swapPeriod,targetDay,targetPeriod,el){
+  document.querySelectorAll('#list-wrap-swap .result-item').forEach(x=>x.classList.remove('selected'));
+  if(el)el.classList.add('selected');
+  document.getElementById('partnerTT-swap').innerHTML=`<div class="my-panel">
+      <div class="panel-bar"><div class="my-hdr">🔄 ${teacher} 선생님 시간표 <span class="who">교체 상대</span></div></div>
+      ${renderTT(teacher,swapDay,swapPeriod,targetDay,targetPeriod)}
+    </div>`;
+  const isMobile=!(window.matchMedia&&window.matchMedia('(min-width:900px)').matches);
+  if(isMobile){document.getElementById('partnerTT-swap').scrollIntoView({behavior:'smooth',block:'start'});}
+}
+
+// ── 결보강 시간표 렌더 ──
+function renderSubTT(teacher,day,period){
+  const sch=DATA[teacher];
+  const dcAfter=countDay(teacher,day)+1;
+  const warn=dcAfter>=5;
+  let h=`<div class="tt-panel">
+    <table class="tt"><thead><tr><th></th>`;
+  DAYS.forEach(d=>h+=`<th>${d}</th>`);
+  h+=`</tr></thead><tbody>`;
+  PERIODS.forEach(p=>{
+    h+=`<tr><th>${p}</th>`;
+    DAYS.forEach(d=>{
+      const slot=sch[p]&&sch[p][d];
+      const isTarget=(d===day&&p===period);
+      const isFree=!slot;
+      let cls=isTarget?'target':(isFree?'free':'');
+      let txt=slot?`${slot.subject}<span class="tt-sub">${slot.class}</span>`:(isTarget?'보강':'');
+      h+=`<td class="${cls}">${txt}</td>`;
+    });
+    h+=`</tr>`;
+  });
+  h+=`</tbody></table>
+    <div class="tt-foot">
+      <span class="legend-item"><i class="lg-box" style="background:#bbf7d0"></i>보강 시간</span>
+      <span class="foot-stat ${warn?'warn':''}">보강 후 ${day}요일 ${dcAfter}교시${warn?' ⚠':''} · 주간 ${countTotal(teacher)}교시</span>
+    </div></div>`;
+  return h;
+}
+function toggleSubTT(teacher,day,period,el){
+  document.querySelectorAll('#list-wrap-sub .result-item').forEach(x=>x.classList.remove('selected'));
+  if(el)el.classList.add('selected','sub-sel');
+  document.getElementById('partnerTT-sub').innerHTML=`<div class="my-panel">
+      <div class="panel-bar"><div class="my-hdr">🩹 ${teacher} 선생님 시간표 <span class="who">보강 교사</span></div></div>
+      ${renderSubTT(teacher,day,period)}
+    </div>`;
+  const isMobile=!(window.matchMedia&&window.matchMedia('(min-width:900px)').matches);
+  if(isMobile){document.getElementById('partnerTT-sub').scrollIntoView({behavior:'smooth',block:'start'});}
+}
+
+// ── 맞교체 검색 ──
+function searchSwap(){
+  const teacher=selected.swap;
+  const ps=pickedSlot.swap;
+  const day=ps?ps.day:'', period=ps?ps.period:'';
+  const wrap=document.getElementById('list-wrap-swap');
+  document.getElementById('partnerTT-swap').innerHTML='';
+  if(!teacher){wrap.innerHTML='';return;}
+  if(!day||!period){wrap.innerHTML='';return;}
+  const sch=DATA[teacher];
+  const slot=sch[period]&&sch[period][day];
+  if(!slot){wrap.innerHTML=`<div class="list-panel"><div class="empty">해당 시간에 수업이 없습니다 (공강).</div></div>`;return;}
+
+  const freeSlots=[];
+  DAYS.forEach(d=>PERIODS.forEach(p=>{if(!(sch[p]&&sch[p][d]))freeSlots.push([d,p]);}));
+  const candidates=[];const seen=new Set();
+  Object.keys(DATA).forEach(other=>{
+    if(other===teacher)return;
+    const oSch=DATA[other];
+    if(oSch[period]&&oSch[period][day])return;
+    if(!availableDay(other,day))return;
+    freeSlots.forEach(([fd,fp])=>{
+      if(!availableDay(other,fd))return;
+      const oSlot=oSch[fp]&&oSch[fp][fd];
+      if(oSlot&&oSlot.class===slot.class){
+        const key=`${other}-${fd}-${fp}`;
+        if(!seen.has(key)){seen.add(key);candidates.push({teacher:other,swapDay:fd,swapPeriod:fp,subject:oSlot.subject,cls:oSlot.class});}
+      }
+    });
+  });
+  // 정렬: 1) 교체 후 그 요일 수업 적은 순, 2) 연속 3교시 이상 블록 적은 순
+  candidates.forEach(c=>{
+    c._dayCount=postSwapDayCount(c.teacher,c.swapDay,c.swapPeriod,day,period);
+    c._blocks=countLongBlocks(swapDayPeriodSet(c.teacher,c.swapDay,c.swapPeriod,day,period));
+  });
+  candidates.sort((a,b)=>a._dayCount-b._dayCount || a._blocks-b._blocks || a.teacher.localeCompare(b.teacher,'ko'));
+  let html=`<div class="list-panel"><div class="target-box"><div class="target-lbl">교체 대상 수업</div><div class="target-val">${teacher} · ${day}요일 ${period}교시 · ${slot.subject} ${slot.class}</div></div>`;
+  if(candidates.length===0){html+=`<div class="empty">맞교체 가능한 교사가 없습니다.</div>`;}
+  else{
+    html+=`<div class="results-hdr"><span class="count-badge">${candidates.length}</span> 교체 가능 교사</div>`;
+    candidates.forEach((c,i)=>{
+      const dcNew=c._dayCount;
+      const warnTag=dcNew>=4?`<span class="warn-tag">${day}요일 교체 후 ${dcNew}교시 ⚠</span>`:`<span class="day-tag">${day}요일 교체 후 ${dcNew}교시</span>`;
+      html+=`<div class="result-item" onclick="toggleTT('${c.teacher}','${c.swapDay}','${c.swapPeriod}','${day}','${period}',this)">
+        <div class="result-top">
+          <div class="avatar">${c.teacher.slice(0,2)}</div>
+          <div style="flex:1;min-width:0">
+            <div class="r-name">${c.teacher}${warnTag}</div>
+            <div class="r-swap"><span style="color:#065f46;font-weight:500">${c.swapDay}요일 ${c.swapPeriod}교시 ${c.subject} ${c.cls}</span> ↔ ${teacher} ${day}요일 ${period}교시 ${slot.subject} ${slot.class}</div>
+            <div class="r-hint">▸ 클릭하면 시간표 확인 가능</div>
+          </div>
+        </div>
+      </div>`;
+    });
+  }
+  html+=`</div>`;
+  wrap.innerHTML=html;
+}
+
+// ── 결보강 검색 ──
+function searchSub(){
+  const teacher=selected.sub;
+  const ps=pickedSlot.sub;
+  const day=ps?ps.day:'', period=ps?ps.period:'';
+  const wrap=document.getElementById('list-wrap-sub');
+  document.getElementById('partnerTT-sub').innerHTML='';
+  if(!teacher){wrap.innerHTML='';return;}
+  if(!day||!period){wrap.innerHTML='';return;}
+  const sch=DATA[teacher];
+  const slot=sch[period]&&sch[period][day];
+  const dept=TEACHER_DEPT[teacher];
+  if(!dept){wrap.innerHTML=`<div class="list-panel"><div class="empty">교과 정보가 없는 교사입니다.</div></div>`;return;}
+  if(!slot){wrap.innerHTML=`<div class="list-panel"><div class="empty">해당 시간에 수업이 없습니다 (공강).</div></div>`;return;}
+
+  const deptMembers=DEPT[dept].filter(t=>t!==teacher);
+  const candidates=[];
+  deptMembers.forEach(other=>{
+    if(!DATA[other])return;
+    const oSch=DATA[other];
+    if(oSch[period]&&oSch[period][day])return;
+    if(!availableDay(other,day))return;
+    candidates.push({teacher:other,dept});
+  });
+  // 정렬: 1) 보강 후 그 요일 수업 적은 순, 2) 연속 3교시 이상 블록 적은 순
+  candidates.forEach(c=>{
+    c._dayCount=countDay(c.teacher,day)+1;
+    c._blocks=countLongBlocks(subDayPeriodSet(c.teacher,day,period));
+  });
+  candidates.sort((a,b)=>a._dayCount-b._dayCount || a._blocks-b._blocks || a.teacher.localeCompare(b.teacher,'ko'));
+
+  let html=`<div class="list-panel"><div class="target-box sub"><div class="target-lbl">결강 수업</div><div class="target-val">${teacher} · ${day}요일 ${period}교시 · ${slot.subject} ${slot.class}</div><span class="dept-badge">${dept}</span></div>`;
+  if(candidates.length===0){html+=`<div class="empty">${dept} 동교과 교사 중 보강 가능한 교사가 없습니다.</div>`;}
+  else{
+    html+=`<div class="results-hdr sub"><span class="count-badge">${candidates.length}</span> 보강 가능 교사</div>`;
+    candidates.forEach((c,i)=>{
+      const dcAfter=c._dayCount;
+      const warnTag=dcAfter>=5?`<span class="warn-tag">${day}요일 보강 후 ${dcAfter}교시 ⚠</span>`:`<span class="day-tag">${day}요일 보강 후 ${dcAfter}교시</span>`;
+      html+=`<div class="result-item" onclick="toggleSubTT('${c.teacher}','${day}','${period}',this)">
+        <div class="result-top">
+          <div class="avatar sub">${c.teacher.slice(0,2)}</div>
+          <div style="flex:1;min-width:0">
+            <div class="r-name">${c.teacher}${warnTag}</div>
+            <div class="r-swap">${day}요일 ${period}교시 공강 · ${c.dept}</div>
+            <div class="r-hint">▸ 클릭하면 시간표 확인 가능</div>
+          </div>
+        </div>
+      </div>`;
+    });
+  }
+  html+=`</div>`;
+  wrap.innerHTML=html;
+}
+
+// 로드 시: 교사 미선택 상태 — 아무 시간표도 표시하지 않음
+function initEmpty(mode){
+  document.getElementById(mode==='swap'?'myTT-swap':'myTT-sub').innerHTML=`<div class="pick-hint"><b>내 시간표</b><br>위에서 교사 이름을 입력하면<br>그 교사의 시간표가 여기에 표시됩니다.</div>`;
+  document.getElementById(mode==='swap'?'partnerTT-swap':'partnerTT-sub').innerHTML='';
+  document.getElementById(mode==='swap'?'list-wrap-swap':'list-wrap-sub').innerHTML=`<div class="pick-hint"><b>${mode==='sub'?'보강 가능 교사 목록':'교체 가능 교사 목록'}</b><br>왼쪽 시간표에서 ${mode==='sub'?'결강할':'교체할'} 수업 칸을 누르면<br>여기에 표시됩니다.</div>`;
+}
+initEmpty('swap');
+initEmpty('sub');
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+</script>
+</body>
+</html>
